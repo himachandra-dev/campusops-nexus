@@ -29,7 +29,7 @@ export default function Incidents({ ctx, selectedId, setSelectedId, openIntakeSi
   // --- form intake
   const [text, setText] = useState("");
   const [preview, setPreview] = useState<any | null>(null);
-  const [eventKey, setEventKey] = useState(newKey());
+  const [eventKey, setEventKey] = useState(newKey);
   const [busy, setBusy] = useState(false);
 
   // --- chat intake
@@ -40,7 +40,7 @@ export default function Incidents({ ctx, selectedId, setSelectedId, openIntakeSi
   const [emailSender, setEmailSender] = useState("");
   const [emailSubject, setEmailSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
-  const [emailKey, setEmailKey] = useState(newKey());
+  const [emailKey, setEmailKey] = useState(newKey);
   const [emailResult, setEmailResult] = useState<any | null>(null);
 
   const selected = selectedId != null ? data.incidents.find((i) => i.id === selectedId) || null : null;

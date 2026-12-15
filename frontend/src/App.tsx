@@ -268,7 +268,7 @@ export default function App() {
           <div className="profile">
             <div className="avatar">{(effectiveMe.name || "U").split(" ").map((x) => x[0]).join("").slice(0, 2)}</div>
             <div className="profile-text"><b>{effectiveMe.name}</b><small>{effectiveMe.role}</small></div>
-            <button className="logout-button" onClick={signOut} title="Sign out" aria-label="Sign out"><LogOut size={17} /></button>
+            <button className="logout-button" onClick={signOut} title="Sign out" aria-label="Sign out"><LogOut size={16} /></button>
           </div>
         </div>
       </aside>
