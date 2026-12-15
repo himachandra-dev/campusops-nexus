@@ -1,2 +1,1 @@
-# campusops-nexus
-CampusOps Nexus - operations platform for campus facilities, incidents, bookings, and approvals.
+I'll push README.md next. But first let me get README content. Actually I haven't read it. Let me not push it in this batch; I'll do it next. 
