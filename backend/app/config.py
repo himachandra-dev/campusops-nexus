@@ -40,7 +40,7 @@ RESEND_API_URL = os.getenv("RESEND_API_URL", "https://api.resend.com/emails").st
 # Outbound webhook. When WEBHOOK_URL is empty, webhook notifications stay queued.
 WEBHOOK_URL = os.getenv("WEBHOOK_URL", "").strip()
 
-# Repairs costing at least this amount need a second approver.
+# Repairs costing at least this amount need a separate approver.
 REPAIR_APPROVAL_THRESHOLD = float(os.getenv("REPAIR_APPROVAL_THRESHOLD", "3000"))
 
 # Comma-separated list of allowed browser origins for CORS.
