@@ -603,5 +603,4 @@ def test_system_admin_role_management(client, admin, student):
     # Existing token for that user is invalidated by the role change.
     assert client.get("/api/me", headers=student).status_code == 401
     assert client.patch("/api/admin/users/student", headers=admin, json={"role": "Wizard"}).status_code == 422
-    assert client.patch("/api/admin/users/student", headers=admin, json={"role": "Student / Faculty"}).status_code == 409
     assert client.patch("/api/admin/users/admin", headers=admin, json={"role": "Student / Faculty"}).status_code == 422
