@@ -36,12 +36,12 @@ export function AuthScreen(props: LoginProps) {
       <section className="login-art">
         <div className="auth-top">
           <button className="auth-back" onClick={onBack}><ArrowLeft size={15} /> Back to home</button>
-          <div className="login-brand"><img src="/horizon-mark.png" alt="" /><b>Horizon <em>Campus</em></b></div>
+          <div className="login-brand"><img src="/horizon-mark.png" alt="" /><b>CampusOps <em>Nexus</em></b></div>
         </div>
         <div className="login-message">
           <span className="eyebrow">HORIZON CAMPUS — CAMPUSOPS NEXUS</span>
-          <h1>Intelligent <em>campus</em> operations.</h1>
-          <p>An intelligent campus operations and digital twin platform for complaints, facilities, rooms, stock, staff and approvals.</p>
+          <h1>The campus, <em>in your hands.</em></h1>
+          <p>Sign in to the operations command centre: incident intake, staff and resources, room scheduling, approvals, SLA analytics and the live 3D campus twin.</p>
           <div className="login-art-domains">
             <span>Complaints</span><span>Facilities</span><span>Rooms</span><span>Stock</span><span>Staff</span><span>Approvals</span>
           </div>
@@ -51,9 +51,9 @@ export function AuthScreen(props: LoginProps) {
 
       <section className="login-form-side">
         <div className="login-form-wrap">
-          <span className="eyebrow">{signingUp ? "NEW ACCOUNT" : "SIGN IN"}</span>
+          <span className="eyebrow">{signingUp ? "NEW ACCOUNT" : "SECURE SIGN IN"}</span>
           <h2>{signingUp ? "Create your account." : "Welcome back."}</h2>
-          <p className="login-subtitle">{signingUp ? "Register for standard Student / Faculty access." : "Sign in with your campus credentials to enter the operations console."}</p>
+          <p className="login-subtitle">{signingUp ? "Register for standard Student / Faculty access." : "Use your campus credentials to enter the operations console."}</p>
           {signingUp ? (
             <form onSubmit={signUp}>
               <label>FULL NAME<input value={signupName} onChange={(e) => setSignupName(e.target.value)} autoComplete="name" required minLength={2} placeholder="Enter your full name" /></label>

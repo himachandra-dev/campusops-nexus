@@ -85,7 +85,7 @@ Backend rebuilt into modules: `config.py`, `security.py`, `database.py`, `servic
 
 ## 6. Test report
 
-### Automated — backend (the backend test suite (pytest))
+### Automated — backend (`python -m pytest backend/tests -q`)
 
 Result: **33 passed** in the pre-Phase-12 run (fresh seeded SQLite database per test, no provider keys configured); **34 passed** after the public summary endpoint and its test were added.
 
@@ -216,3 +216,56 @@ to the landing page.
 | Supplied moodboard images included | PASS (two campus renders in the hero, two dashboard boards in the reference section; all four serve correctly) |
 | Regression: backend tests after adding `/api/public/summary` | PASS (34 passed: all 33 existing workflow tests + new public summary test) |
 | Landing facts/roles match the live API (no hard-coded sample data) | PASS (summary fetched from `/api/public/summary`; roles, counts, SLA hours verified in the rendered page) |
+
+## 11. Cinematic UI/UX transformation ("Midnight Atlas")
+
+**Scope:** complete visual redesign of the frontend. Backend, database schema, API
+contracts, authentication, role permissions and business logic were not changed.
+
+**What changed**
+
+- **Design system** (`frontend/src/styles.css`, `index.html`): deep charcoal, midnight
+  black, burgundy, champagne gold and ivory; Cormorant Garamond display type, Jost UI
+  type, IBM Plex Mono labels; glass panels with gold hairlines, cinematic lighting
+  gradients, responsive layouts for desktop, tablet and mobile, reduced-motion support.
+- **Cinematic introduction** (`IntroSequence.tsx`, `CinematicScene.tsx` variant `intro`):
+  golden-hour 3D aerial fly-through of the procedural campus (domed hall with clock
+  tower, academic wings, colonnades, ring boulevard, gardens, reflecting pond, trees,
+  lamps) with a CampusOps logo reveal. Skip button, Escape/Enter/Space, 7.2 s duration,
+  once per browser session, skipped for reduced motion.
+- **Interactive 3D campus** (`CampusTwin.tsx`): detailed campus with surroundings,
+  building selection by click, pin label or Explore menu, smooth camera flights,
+  live incident markers and beacons, day/dusk/night and clear/rain/fog environments,
+  orbit/pan/zoom/reset/auto-rotate and fullscreen controls.
+- **Landing and sign-in** (`Landing.tsx`, `Onboarding.tsx`): new editorial hero,
+  live API facts, interactive model band, workflow bento, scenarios, reference gallery
+  and role index; glass sign-in card over the live 3D campus.
+- **Application shell** (`App.tsx`): eleven workspaces — Operations Dashboard,
+  3D Campus, Incident Management, AI Issue Intake, Staff & Technicians, Room Booking,
+  Inventory & Facilities, Approvals, Notifications & Activity, Analytics, and
+  Administration & Settings — with live clock, pending counters and role badge.
+- **Pages:** dashboard hero, animated SVG incident sparkline and command shortcuts;
+  dedicated AI Issue Intake page (shared `IntakePanel` used by Incidents too);
+  restyled incident table and detail drawer; shared intake/correlation groups;
+  staff roster with live workload; inventory and room status register; booking
+  conflict panels with alternatives; approval cards; analytics signal board;
+  notification outbox, inbox and audit log; Administration page using the existing
+  `GET/PATCH /api/admin/users`, `POST /api/sla/run` and `GET /api/public/summary`
+  endpoints for role management, SLA job and session/integration status.
+- **Motion:** reveal-on-scroll, count-up metrics, animated charts, sparkline draw,
+  tab and drawer transitions, hover micro-interactions, skeleton/boot loader.
+
+**Verification (live app: FastAPI :8000 + Vite :3000 proxy, browser session)**
+
+| Check | Result |
+|---|---|
+| `npm run build` (`tsc -b && vite build`) | PASS (exit 0; >500 kB chunk advisory for Three.js) |
+| Intro sequence: 3D fly-through, logo reveal, Skip button | PASS (rendered and captured) |
+| Landing page after intro, live facts | PASS |
+| Sign in as `facilities / facilities123` → dashboard | PASS |
+| 3D Campus: renders, building pins, Day/Dusk/Night and Clear/Rain/Fog toggles | PASS (Night + Rain captured) |
+| All eleven workspace tabs render with no error alert | PASS |
+| Intake form: “Water leak from pipe in washroom at Block B Room 201, urgent” | PASS — incident created, correlated with #3, assigned to Suresh Babu, notifications queued |
+| Mobile-width layout (bottom navigation, stacked cards) | Observed at narrow browser width; pin labels collapse to the selected building |
+| Backend tests | Not rerun in this round; no backend files changed |
+

@@ -26,7 +26,7 @@ export default function Activity({ ctx }: { ctx: Ctx }) {
     <section>
       <div className="section-heading">
         <div>
-          <h2>Events & integrations</h2>
+          <h2>Notifications &amp; activity</h2>
           <p>Email and webhook notifications are persisted in an outbox. Delivery is attempted only when a provider is configured.</p>
         </div>
         <div className="integration-chips">
@@ -65,14 +65,14 @@ export default function Activity({ ctx }: { ctx: Ctx }) {
               <span className={`badge ${e.status === "processed" ? "sent" : e.status === "needs_clarification" ? "failed" : "queued"}`}>{e.status.replace(/_/g, " ")}</span>
             </div>
           ))}
-          {!data.emails.length && <p className="empty-inline">Inbox is empty. Use “Report issue → Simulated email” to send a message in.</p>}
+          {!data.emails.length && <p className="empty-inline">Inbox is empty. Use “AI Issue Intake → Simulated email” to send a message in.</p>}
         </div>
       )}
 
       <div className="panel">
         <div className="panel-head">
           <div><h3>Audit event log</h3><p>Immutable record of state changes, approvals, bookings and escalations.</p></div>
-          {canEvents && <button className="small-action" onClick={loadEvents} disabled={loadingEvents}><RefreshCw size={13} /> {loadingEvents ? "Loading…" : "Refresh"}</button>}
+          {canEvents && <button className="small-action" onClick={loadEvents} disabled={loadingEvents}><RefreshCw size={13} className={loadingEvents ? "spin" : ""} /> {loadingEvents ? "Loading…" : "Refresh"}</button>}
         </div>
         {!canEvents && <p className="empty-inline">The event log is visible to roles with analytics access.</p>}
         {eventsError && <p className="warning-text">{eventsError}</p>}

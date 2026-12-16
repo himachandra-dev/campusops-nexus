@@ -70,11 +70,12 @@ export default function Bookings({ ctx }: { ctx: Ctx }) {
           <h2>Room scheduling</h2>
           <p>Double-bookings and clashes with scheduled classes are rejected on the server, with affected classes and free alternatives returned.</p>
         </div>
+        <span className="badge"><CalendarDays size={12} /> {data.rooms.filter((r) => r.available).length} rooms available</span>
       </div>
 
       {canBook && (
         <div className="panel booking-panel">
-          <h3>Request a room</h3>
+          <div className="panel-title"><div className="panel-icon green"><CalendarDays size={18} /></div><div><h3>Request a room</h3><p>Conflicts with classes or other bookings return alternatives before anything is saved.</p></div></div>
           <div className="booking-form">
             <label>Room
               <select value={room} onChange={(e) => { setRoom(e.target.value); setConflict(null); setPending(null); }}>
@@ -86,7 +87,7 @@ export default function Bookings({ ctx }: { ctx: Ctx }) {
             <label>End<input type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
             <button className="primary-btn" onClick={() => submit(false)} disabled={busy || !title.trim()}>{busy ? "Checking…" : "Check & book"}</button>
           </div>
-          <p className="empty-inline">Selected: {selectedRoom ? `${selectedRoom.code} · ${selectedRoom.building} · capacity ${selectedRoom.capacity} · ${selectedRoom.equipment}` : "—"}{selectedRoom && !selectedRoom.available ? " · OUT OF SERVICE" : ""}</p>
+          <p className="empty-inline">Selected: {selectedRoom ? `${selectedRoom.code} · ${selectedRoom.building} · floor ${selectedRoom.floor} · capacity ${selectedRoom.capacity} · ${selectedRoom.equipment}` : "—"}{selectedRoom && !selectedRoom.available ? " · OUT OF SERVICE" : ""}</p>
 
           {pending && (
             <div className="alert warning-box"><AlertTriangle size={16} /><span>Override approval #{pending.id} is pending. Track it in the Approvals tab.</span></div>
@@ -121,7 +122,7 @@ export default function Bookings({ ctx }: { ctx: Ctx }) {
                 </>
               )}
               {conflict.override_allowed && hasPerm(me, "request_override") && (
-                <button className="secondary-btn" onClick={() => submit(true)} disabled={busy}>Request override approval</button>
+                <button className="secondary-btn" style={{ alignSelf: "flex-start" }} onClick={() => submit(true)} disabled={busy}>Request override approval</button>
               )}
               {!conflict.override_allowed && <p className="empty-inline">Overrides are not allowed when the slot clashes with a scheduled class or exam. Pick another time or room.</p>}
             </div>
@@ -132,7 +133,7 @@ export default function Bookings({ ctx }: { ctx: Ctx }) {
 
       <div className="two-col">
         <div className="panel">
-          <div className="panel-title"><div><CalendarDays size={18} /><div><h3>Recent bookings</h3><p>Persistent bookings in the campus database.</p></div></div></div>
+          <div className="panel-title"><div className="panel-icon blue"><CalendarDays size={18} /></div><div><h3>Recent bookings</h3><p>Persistent bookings in the campus database.</p></div></div>
           <div className="table-wrap">
             <table>
               <thead><tr><th>ROOM</th><th>PURPOSE</th><th>REQUESTER</th><th>START</th><th>END</th><th>STATUS</th></tr></thead>
@@ -142,12 +143,12 @@ export default function Bookings({ ctx }: { ctx: Ctx }) {
                 ))}
               </tbody>
             </table>
-            {!data.bookings.length && <p className="empty-inline">No bookings visible for your role.</p>}
+            {!data.bookings.length && <p className="empty-inline" style={{ padding: 14 }}>No bookings visible for your role.</p>}
           </div>
         </div>
 
         <div className="panel">
-          <div className="panel-title"><div><CalendarDays size={18} /><div><h3>Weekly timetable · {room}</h3><p>Classes and exams that block bookings.</p></div></div></div>
+          <div className="panel-title"><div className="panel-icon purple"><CalendarDays size={18} /></div><div><h3>Weekly timetable · {room}</h3><p>Classes and exams that block bookings.</p></div></div>
           {roomClasses.map((c) => (
             <div className="timetable-row" key={c.id}>
               <b>{DAY_NAMES[c.day_of_week]} {c.start_time}–{c.end_time}</b>

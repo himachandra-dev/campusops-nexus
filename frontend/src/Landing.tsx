@@ -9,7 +9,7 @@ import { Reveal, usePrefersReducedMotion } from "./motion";
 import type { PublicSummary } from "./types";
 
 /**
- * Public landing page — "Operations Atlas" layout.
+ * Public landing page — "Midnight Atlas" layout.
  * All facts come from the project's own wording (README / original app) or the
  * live backend (`/api/public/summary`). No invented names, counts or sample data.
  */
@@ -18,7 +18,7 @@ const STEPS = [
   {
     step: "01",
     title: "Report",
-    body: "Send a problem in natural language through the form, the chat assistant or a simulated email. Deterministic rules extract the issue type, location, urgency and assets and ask for a missing location before creating anything.",
+    body: "Send a problem in natural language through the form, the chat assistant or a simulated email. Deterministic rules extract the issue type, location, urgency and assets, and ask for a missing location before creating anything.",
   },
   {
     step: "02",
@@ -100,9 +100,9 @@ const SCENARIOS = [
 ];
 
 const TICKER = [
-  "Form intake", "Chat intake", "Simulated email", "Correlation groups", "Skill-aware assignment",
-  "Timetable-safe bookings", "Stock reservation", "Purchase approvals", "Repair approvals",
-  "Override approvals", "SLA escalation", "Notification outbox", "Live analytics",
+  "Cinematic 3D campus twin", "Form intake", "Chat intake", "Simulated email", "Correlation groups",
+  "Skill-aware assignment", "Timetable-safe bookings", "Stock reservation", "Purchase approvals",
+  "Repair approvals", "Override approvals", "SLA escalation", "Notification outbox", "Live analytics",
 ];
 
 export default function Landing({ onEnter }: { onEnter: () => void }) {
@@ -117,7 +117,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
       const y = window.scrollY;
       setScrolled(y > 24);
       if (artRef.current && !reduced) {
-        artRef.current.style.transform = `translate3d(0, ${Math.min(70, y * 0.075).toFixed(1)}px, 0)`;
+        artRef.current.style.transform = `translate3d(0, ${Math.min(60, y * 0.07).toFixed(1)}px, 0)`;
       }
     };
     onScroll();
@@ -130,7 +130,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
     api<PublicSummary>("/public/summary", { signal: controller.signal })
       .then((data) => {
         setSummary(data);
-        document.title = `${data.name} | ${data.tagline}`;
+        document.title = `${data.name} | ${data.platform}`;
       })
       .catch(() => {
         if (!controller.signal.aborted) setSummaryFailed(true);
@@ -149,7 +149,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
       <header className={`landing-nav ${scrolled ? "scrolled" : ""}`}>
         <a className="brand" href="#top" aria-label="Horizon Campus home">
           <span className="brand-icon"><img src="/horizon-mark.png" alt="" /></span>
-          <span className="brand-text"><b>Horizon <em>Campus</em></b><small>CAMPUSOPS NEXUS</small></span>
+          <span className="brand-text"><b>CampusOps <em>Nexus</em></b><small>HORIZON CAMPUS</small></span>
         </a>
         <nav className="landing-links" aria-label="Landing sections">
           <a href="#how">How it works</a>
@@ -165,17 +165,18 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
           <div className="hero-copy">
             <Reveal className="hero-eyebrow"><span className="tick" /> CAMPUSOPS NEXUS — HORIZON CAMPUS</Reveal>
             <Reveal delay={80}>
-              <h1 className="hero-title">Intelligent <em>campus</em> operations.</h1>
+              <h1 className="hero-title">A campus that thinks<br /><em>ahead of you.</em></h1>
             </Reveal>
             <Reveal delay={160}>
               <p className="hero-lede">
-                An intelligent campus operations and digital twin platform for complaints, facilities, rooms, stock, staff and approvals.
-                CampusOps Nexus turns natural-language problem reports into tracked workflows.
+                The intelligent campus operations and digital twin platform for complaints, facilities,
+                rooms, stock, staff and approvals. CampusOps Nexus turns natural-language reports into
+                coordinated, accountable action.
               </p>
             </Reveal>
             <Reveal delay={230} className="hero-actions">
-              <button className="cta-btn solid" onClick={onEnter}>Sign in <ArrowRight size={17} /></button>
-              <a className="cta-btn ghost" href="#how">See how it works <ArrowUpRight size={16} /></a>
+              <button className="cta-btn solid" onClick={onEnter}>Enter the command centre <ArrowRight size={17} /></button>
+              <a className="cta-btn ghost" href="#how">Explore the platform <ArrowUpRight size={16} /></a>
             </Reveal>
             {counts && summary && (
               <Reveal delay={300} className="hero-facts">
@@ -191,14 +192,14 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
           <Reveal delay={180} className="hero-art" as="div">
             <div ref={artRef} className="hero-art-inner">
               <figure className="shot shot-main">
-                <img src="/images/campus-day.jpg" alt="Architectural render of a campus with academic blocks and green roofs" />
-                <figcaption>FIG. 01 — CAMPUS, DAY</figcaption>
+                <img src="/images/campus-day.jpg" alt="Architectural render of a campus with academic blocks and green roofs at golden hour" />
+                <figcaption>FIG. 01 — CAMPUS AT GOLDEN HOUR</figcaption>
               </figure>
               <figure className="shot shot-sub">
                 <img src="/images/campus-night.jpg" alt="Architectural render of the campus at night with lit paths and a central rotunda" />
-                <figcaption>FIG. 02 — CAMPUS, NIGHT</figcaption>
+                <figcaption>FIG. 02 — CAMPUS AT NIGHT</figcaption>
               </figure>
-              <span className="shot-stamp">HORIZON CAMPUS <i>·</i> CAMPUSOPS NEXUS</span>
+              <span className="shot-stamp">HORIZON CAMPUS <i>·</i> LIVE DIGITAL TWIN</span>
             </div>
             <div className="hero-art-meta">
               <span>ARCHITECTURAL RENDERS</span>
@@ -220,16 +221,21 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
         <section className="model-band" aria-labelledby="model-title">
           <div className="atl-inner model-grid">
             <Reveal className="model-copy">
-              <span className="sec-no">INTERACTIVE MODEL</span>
-              <h2 id="model-title" className="section-title">A campus you can <em>turn in your hand.</em></h2>
-              <p className="section-lede">An original procedural Three.js maquette of the campus: massing blocks, printed facade grids, a vermilion track and a cobalt pond. Move your pointer to tilt it. Open the 3D Campus tab in the console for the full digital twin with live incident counts.</p>
+              <span className="sec-no">INTERACTIVE DIGITAL TWIN</span>
+              <h2 id="model-title" className="section-title">A living campus you can <em>turn in your hand.</em></h2>
+              <p className="section-lede">
+                An original procedural Three.js campus: a domed central hall and clock tower, academic wings,
+                colonnades, ring boulevard, gardens, reflecting pond and golden-hour light. Move your pointer to tilt it.
+                Open the 3D Campus tab in the console for the full twin with day, night and weather environments,
+                building selection and live incident markers.
+              </p>
               <div className="model-meta">
                 <span>THREE.JS</span><span>NO EXTERNAL MODELS</span><span>WEBGL + SVG FALLBACK</span>
               </div>
             </Reveal>
             <Reveal delay={120} className="model-stage">
               <CinematicScene variant="hero" className="model-scene" />
-              <span className="fig-tag">FIG. 03 — PROCEDURAL MAQUETTE</span>
+              <span className="fig-tag">FIG. 03 — PROCEDURAL CAMPUS TWIN</span>
             </Reveal>
           </div>
         </section>
@@ -257,7 +263,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
           <div className="atl-inner">
             <Reveal className="section-head">
               <span className="sec-no">02 / INCLUDED WORKFLOWS</span>
-              <h2 className="section-title">What the app <em>implements.</em></h2>
+              <h2 className="section-title">Engineered to <em>be relied on.</em></h2>
               <p className="section-lede">These are the workflows the project brief asks for, each one backed by API routes, SQLite persistence and backend tests.</p>
             </Reveal>
             <div className="bento">
@@ -299,8 +305,8 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
           <div className="atl-inner">
             <Reveal className="section-head">
               <span className="sec-no">04 / VISUAL REFERENCES</span>
-              <h2 className="section-title">Design language, <em>before the build.</em></h2>
-              <p className="section-lede">Reference boards included from the project moodboard: a dark command-centre layout and a light operations layout. They guided the palette, spacing and data-visualisation style used across the live console.</p>
+              <h2 className="section-title">The boards that shaped <em>the console.</em></h2>
+              <p className="section-lede">Reference boards from the project moodboard: a dark command-centre layout and a light operations layout. They guided the information density, data-visualisation style and spatial hierarchy of the live console.</p>
             </Reveal>
             <div className="ref-grid">
               <Reveal as="figure" className="ref-card ref-dark">
@@ -349,7 +355,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
           <div className="atl-inner">
             <Reveal className="cta-band">
               <span className="eyebrow">CAMPUSOPS NEXUS</span>
-              <h2>Sign in to <em>Horizon Campus.</em></h2>
+              <h2>Step inside <em>Horizon Campus.</em></h2>
               <p>Use a seeded demo role or create a Student / Faculty account. The campus dataset is fictional and resets cleanly on a fresh database.</p>
               <div className="hero-actions">
                 <button className="cta-btn solid" onClick={onEnter}>Sign in <ArrowRight size={17} /></button>
@@ -369,9 +375,9 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
       <footer className="landing-footer">
         <div className="brand small">
           <span className="brand-icon"><img src="/horizon-mark.png" alt="" /></span>
-          <span className="brand-text"><b>Horizon <em>Campus</em></b><small>INTELLIGENT CAMPUS OPERATIONS</small></span>
+          <span className="brand-text"><b>CampusOps <em>Nexus</em></b><small>INTELLIGENT CAMPUS OPERATIONS</small></span>
         </div>
-        <p>Fictional campus dataset · Original visual identity with an architectural maquette. Not affiliated with any anime or studio.</p>
+        <p>Fictional campus dataset · Original procedural 3D campus and visual identity. Not affiliated with any real institution.</p>
         <div className="landing-footer-links">
           <a href="#how">How it works</a><a href="#workflows">Workflows</a><a href="#roles">Roles</a>
           <button className="link-btn" onClick={onEnter}>Sign in</button>

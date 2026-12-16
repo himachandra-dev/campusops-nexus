@@ -1,8 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import {
-  Activity, AlertTriangle, BarChart3, Bell, CalendarDays, CheckCircle2, ChevronDown, ClipboardList,
-  LayoutDashboard, Landmark, LogOut, Package, Plus, RefreshCw, ShieldCheck, X,
+  AlertTriangle, BarChart3, Bell, CalendarDays, CheckCircle2, ChevronDown, ClipboardList,
+  LayoutDashboard, Landmark, LogOut, Package, Plus, RefreshCw, Settings, ShieldCheck, Sparkles, Users, X,
 } from "lucide-react";
 import { ApiError, api, describeError, getToken, post, setToken } from "./api";
 import Landing from "./Landing";
@@ -13,33 +13,41 @@ import { AuthScreen } from "./Onboarding";
 const CampusTwin = lazy(() => import("./CampusTwin"));
 import Overview from "./tabs/Overview";
 import Incidents from "./tabs/Incidents";
+import Intake from "./tabs/Intake";
 import Resources from "./tabs/Resources";
 import Bookings from "./tabs/Bookings";
 import Approvals from "./tabs/Approvals";
 import Analytics from "./tabs/Analytics";
 import ActivityTab from "./tabs/Activity";
+import Administration from "./tabs/Administration";
 import type { Ctx, Dashboard, Me } from "./types";
 
 const NAV = [
   { name: "Overview", icon: LayoutDashboard },
   { name: "3D Campus", icon: Landmark },
   { name: "Incidents", icon: ClipboardList },
-  { name: "Resources", icon: Package },
+  { name: "Intake", icon: Sparkles },
+  { name: "Staff", icon: Users },
   { name: "Bookings", icon: CalendarDays },
+  { name: "Inventory", icon: Package },
   { name: "Approvals", icon: ShieldCheck },
+  { name: "Notifications", icon: Bell },
   { name: "Analytics", icon: BarChart3 },
-  { name: "Activity", icon: Activity },
+  { name: "Administration", icon: Settings },
 ];
 
 const TITLES: Record<string, string> = {
-  Overview: "Overview",
+  Overview: "Operations Dashboard",
   "3D Campus": "Campus Digital Twin",
-  Incidents: "Incidents",
-  Resources: "Resources",
-  Bookings: "Bookings",
+  Incidents: "Incident Management",
+  Intake: "AI Issue Intake",
+  Staff: "Staff & Technicians",
+  Bookings: "Room Booking",
+  Inventory: "Inventory & Facilities",
   Approvals: "Approvals",
+  Notifications: "Notifications & Activity",
   Analytics: "Analytics",
-  Activity: "Activity",
+  Administration: "Administration & Settings",
 };
 
 function BootLoader({ label }: { label: string }) {
@@ -59,7 +67,6 @@ export default function App() {
   const [booting, setBooting] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [identity, setIdentity] = useState<Me | null>(null);
-  const [userName, setUserName] = useState("facilities");
   const [loginUser, setLoginUser] = useState("facilities");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState("");
@@ -77,7 +84,8 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  // The opening sequence plays once per browser session and never for reduced motion.
+  const [clock, setClock] = useState(() => new Date());
+  // The cinematic opening plays once per browser session and never for reduced motion.
   const [introActive, setIntroActive] = useState<boolean>(() => {
     try {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
@@ -90,6 +98,11 @@ export default function App() {
   const finishIntro = useCallback(() => {
     try { sessionStorage.setItem("horizon-intro-seen", "1"); } catch { /* private mode */ }
     setIntroActive(false);
+  }, []);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setClock(new Date()), 30000);
+    return () => window.clearInterval(id);
   }, []);
 
   const clearSession = useCallback(() => {
@@ -114,7 +127,6 @@ export default function App() {
           if (!active) return;
           setIdentity(account);
           setMe(account);
-          setUserName(account.username);
           setAuthenticated(true);
         } catch {
           setToken(null);
@@ -146,7 +158,6 @@ export default function App() {
     if (authenticated) refresh();
   }, [authenticated, refresh]);
 
-  // Each view and tab starts at the top of its own canvas.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [view, authenticated, tab]);
@@ -160,7 +171,6 @@ export default function App() {
       const account: Me = { username: res.username, name: res.name, role: res.role, authority: res.authority, permissions: res.permissions || [] };
       setIdentity(account);
       setMe(account);
-      setUserName(account.username);
       setLoginPassword("");
       setNotice(`Welcome back, ${account.name.split(" ")[0]}. Your ${account.role} workspace is ready.`);
       setAuthenticated(true);
@@ -214,6 +224,7 @@ export default function App() {
   };
 
   const openCount = useMemo(() => data?.incidents.filter((i) => !["Resolved", "Closed", "Cancelled"].includes(i.status)).length || 0, [data]);
+  const pendingCount = useMemo(() => data?.approvals.filter((a) => a.status === "Pending").length || 0, [data]);
 
   const introLayer = introActive ? <IntroSequence onDone={finishIntro} /> : null;
 
@@ -251,20 +262,21 @@ export default function App() {
       <aside className="sidebar">
         <div className="brand">
           <span className="brand-icon"><img src="/horizon-mark.png" alt="" /></span>
-          <span className="brand-text"><b>Horizon <em>Campus</em></b><small>CAMPUSOPS NEXUS</small></span>
+          <span className="brand-text"><b>CampusOps <em>Nexus</em></b><small>HORIZON CAMPUS</small></span>
         </div>
         <div className="campus-pill"><span className="pulse" /><span>HORIZON CAMPUS</span><ChevronDown size={14} /></div>
         <div className="nav-label">WORKSPACE · {scopeLabel.toUpperCase()}</div>
         <nav aria-label="Main navigation">
           {NAV.map((n) => (
             <button key={n.name} className={`nav-item ${tab === n.name ? "active" : ""}`} onClick={() => setTab(n.name)} aria-current={tab === n.name ? "page" : undefined}>
-              <n.icon size={18} /><span>{n.name}</span>
+              <n.icon size={17} /><span>{n.name}</span>
               {n.name === "Incidents" && openCount > 0 && <em>{openCount}</em>}
+              {n.name === "Approvals" && pendingCount > 0 && <em>{pendingCount}</em>}
             </button>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="ai-status"><span className="ai-dot" /><div><b>Operations engine</b><small>Rules-based intake & deterministic controls</small></div></div>
+          <div className="ai-status"><span className="ai-dot" /><div><b>Operations engine</b><small>Rules-based intake &amp; deterministic controls</small></div></div>
           <div className="profile">
             <div className="avatar">{(effectiveMe.name || "U").split(" ").map((x) => x[0]).join("").slice(0, 2)}</div>
             <div className="profile-text"><b>{effectiveMe.name}</b><small>{effectiveMe.role}</small></div>
@@ -281,9 +293,12 @@ export default function App() {
           </div>
           <div className="top-actions">
             <div className="authority-chip"><ShieldCheck size={15} /><span>{identity.authority}</span></div>
+            <div className="authority-chip" aria-label="Current time">
+              <span>{clock.toLocaleDateString([], { day: "2-digit", month: "short" }).toUpperCase()} · {clock.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+            </div>
             <button className="icon-btn" onClick={refresh} title="Refresh data" aria-label="Refresh data"><RefreshCw size={17} className={loading ? "spin" : ""} /></button>
-            <button className="icon-btn notification-btn" onClick={() => setTab("Activity")} title="Notifications" aria-label="Open activity log"><Bell size={17} />{data && data.notifications.length > 0 && <i />}</button>
-            <button className="primary-btn" onClick={() => { setTab("Incidents"); setSelectedIncident(null); setIntakeSignal((n) => n + 1); }}><Plus size={17} /> New request</button>
+            <button className="icon-btn notification-btn" onClick={() => setTab("Notifications")} title="Notifications" aria-label="Open notifications"><Bell size={17} />{data && data.notifications.length > 0 && <i />}</button>
+            <button className="primary-btn" onClick={() => { setTab("Incidents"); setSelectedIncident(null); setIntakeSignal((n) => n + 1); }}><Plus size={16} /> New report</button>
             <button className="icon-btn mobile-logout" onClick={signOut} title="Sign out" aria-label="Sign out"><LogOut size={17} /></button>
           </div>
         </header>
@@ -306,15 +321,18 @@ export default function App() {
               {tab === "Overview" && <Overview ctx={ctx} onOpenIncident={openIncident} onNavigate={setTab} />}
               {tab === "3D Campus" && (
                 <Suspense fallback={<div className="panel loading-panel"><BootLoader label="Loading the 3D campus twin…" /></div>}>
-                  <CampusTwin incidents={data.incidents} />
+                  <CampusTwin incidents={data.incidents} onOpenIncident={openIncident} />
                 </Suspense>
               )}
               {tab === "Incidents" && <Incidents ctx={ctx} selectedId={selectedIncident} setSelectedId={setSelectedIncident} openIntakeSignal={intakeSignal} />}
-              {tab === "Resources" && <Resources ctx={ctx} />}
+              {tab === "Intake" && <Intake ctx={ctx} onOpenIncident={openIncident} />}
+              {tab === "Staff" && <Resources ctx={ctx} view="staff" />}
+              {tab === "Inventory" && <Resources ctx={ctx} view="inventory" />}
               {tab === "Bookings" && <Bookings ctx={ctx} />}
               {tab === "Approvals" && <Approvals ctx={ctx} onOpenIncident={openIncident} />}
+              {tab === "Notifications" && <ActivityTab ctx={ctx} />}
               {tab === "Analytics" && <Analytics ctx={ctx} />}
-              {tab === "Activity" && <ActivityTab ctx={ctx} />}
+              {tab === "Administration" && <Administration ctx={ctx} />}
             </div>
           )}
         </div>

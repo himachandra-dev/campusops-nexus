@@ -20,7 +20,9 @@ and the frontend was rebuilt on top of the same visual identity.
 
 ## Visual design and experience
 
-The interface uses an original **"Operations Atlas"** identity — **warm paper, deep ink, vermilion, cobalt and
+> **Cinematic redesign.** The interface now uses the **"Midnight Atlas"** identity — deep charcoal and midnight black, burgundy, champagne gold and ivory, with Cormorant Garamond display type, Jost UI type and IBM Plex Mono labels. The opening sequence is a golden-hour 3D aerial fly-through of the procedural campus with a logo reveal (skippable, once per session, skipped for reduced motion). The 3D Campus tab adds day/dusk/night and clear/rain/fog environments, building selection with camera flights and live incident markers. All eleven workspaces share one design system: Operations Dashboard, 3D Campus, Incident Management, AI Issue Intake, Staff & Technicians, Room Booking, Inventory & Facilities, Approvals, Notifications & Activity, Analytics, and Administration & Settings. Backend, API contracts, permissions and business logic are unchanged. See `docs/AUDIT.md` section 11.
+
+The earlier **"Operations Atlas"** identity — **warm paper, deep ink, vermilion, cobalt and
 lime** — designed as an architectural operations manual rather than a generic dashboard. Instrument Serif
 sets the display type, Space Grotesk the working UI and IBM Plex Mono the labels, counters and data tags.
 Thin ink rules, hard offset shadows and a faint paper grid hold the system together.
