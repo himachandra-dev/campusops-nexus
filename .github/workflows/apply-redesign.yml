@@ -1,0 +1,23 @@
+name: Apply redesign
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify bundle
+        run: |
+          curl -fsSL --retry 4 -m 120 https://363b9348ec8be2.app.lhr.life/campus-redesign.tar.gz -o /tmp/deploy.tgz
+          echo "0bbf1809b91efaa50b5851c1fb6ecc6f8c5853a3c0d9931510016d2a1929ae79  /tmp/deploy.tgz" | sha256sum -c -
+          tar xzf /tmp/deploy.tgz -C .
+      - name: Commit and push
+        run: |
+          rm -f .github/workflows/apply-redesign.yml
+          git config user.name "M Himachandra"
+          git config user.email "mhimachandra@gmail.com"
+          git add -A
+          git commit -m "Cinematic UI/UX transformation: Midnight Atlas design, 3D intro and digital twin, redesigned workspaces"
+          git push origin HEAD:main
