@@ -1,1 +1,0 @@
-## Automated — backend (python -m pytest backend/tests -q)
