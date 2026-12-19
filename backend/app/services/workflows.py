@@ -856,7 +856,7 @@ def set_room_availability(code: str, available: bool, actor: dict, reason: str =
         if bool(room["available"]) == bool(available):
             impact = {"affected_classes": [], "alternative_rooms": []} if available else room_impact_data(c, code)
             return {"ok": True, "unchanged": True, "room": dict(room), **impact}
-        c.execute("UPDATE rooms SET available=? WHERE id=?", (1 if available else 0, code))
+        c.execute("UPDATE rooms SET available=? WHERE code=?", (1 if available else 0, code))
         impact = {"affected_classes": [], "alternative_rooms": []} if available else room_impact_data(c, code)
         _log_event(c, f"room-availability-{code}-{uuid.uuid4().hex[:8]}", "room.availability_changed", {"room_code": code, "available": bool(available), "actor": actor["username"], "reason": reason, "affected_classes": len(impact["affected_classes"])})
         room_now = dict(c.execute("SELECT * FROM rooms WHERE code=?", (code,)).fetchone())

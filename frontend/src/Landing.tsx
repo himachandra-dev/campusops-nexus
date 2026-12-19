@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
   Activity, ArrowRight, ArrowUpRight, BarChart3, CalendarDays, CheckCircle2, ClipboardList,
   MessageSquare, Package, ShieldCheck, Users,
 } from "lucide-react";
 import { api } from "./api";
-import CinematicScene from "./CinematicScene";
+const CinematicScene = lazy(() => import("./CinematicScene"));
 import { Reveal, usePrefersReducedMotion } from "./motion";
 import type { PublicSummary } from "./types";
 
@@ -234,7 +234,9 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
               </div>
             </Reveal>
             <Reveal delay={120} className="model-stage">
-              <CinematicScene variant="hero" className="model-scene" />
+              <Suspense fallback={null}>
+                <CinematicScene variant="hero" className="model-scene" />
+              </Suspense>
               <span className="fig-tag">FIG. 03 — PROCEDURAL CAMPUS TWIN</span>
             </Reveal>
           </div>

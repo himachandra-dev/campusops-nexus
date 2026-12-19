@@ -18,6 +18,7 @@ os.environ.pop("WEBHOOK_URL", None)
 from fastapi.testclient import TestClient  # noqa: E402
 from app.main import app  # noqa: E402
 from app.database import init_db  # noqa: E402
+from app import throttle  # noqa: E402
 
 CREDENTIALS = {
     "student": "student123",
@@ -36,6 +37,7 @@ def client():
         if p.exists():
             p.unlink()
     init_db()
+    throttle.reset_store()  # fresh shared counters for every test
     with TestClient(app) as test_client:
         yield test_client
 

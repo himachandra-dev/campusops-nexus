@@ -205,6 +205,40 @@ def test_duplicate_report_correlates_with_existing_incident(client, student, fac
     assert body["approval"]["amount"] == 6500
 
 
+def test_room_availability_updates_by_code_and_persists(client, student, tech, facilities):
+    # Student and technician roles cannot change room availability.
+    for headers in (student, tech):
+        denied = client.post("/api/rooms/C-301/availability", headers=headers, json={"available": False})
+        assert denied.status_code == 403
+
+    # The Facilities Administrator can take the room out of service by room code.
+    res = client.post(
+        "/api/rooms/C-301/availability",
+        headers=facilities,
+        json={"available": False, "reason": "Projector repair"},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["unchanged"] is False
+    assert body["room"]["code"] == "C-301"
+    assert not body["room"]["available"]
+    assert any(c["course_code"] == "HS101" for c in body["affected_classes"])
+
+    # The room list is reloaded from SQLite: C-301 changed and C-302 did not.
+    rooms = {r["code"]: r for r in client.get("/api/rooms", headers=facilities).json()["rooms"]}
+    assert rooms["C-301"]["available"] is False
+    assert rooms["C-302"]["available"] is True
+
+    # A fresh database connection sees the committed update by room code.
+    with _db() as c:
+        assert c.execute("SELECT available FROM rooms WHERE code='C-301'").fetchone()["available"] == 0
+        assert c.execute("SELECT available FROM rooms WHERE code='C-302'").fetchone()["available"] == 1
+        events = c.execute(
+            "SELECT COUNT(*) FROM event_log WHERE event_type='room.availability_changed' AND payload LIKE '%C-301%'"
+        ).fetchone()[0]
+        assert events == 1
+
+
 def test_critical_incident_takes_room_out_of_service_and_resolving_restores_it(client, manager, facilities):
     r = client.post("/api/incidents", headers=manager, json={"text": "Fire spark from projector in A-103, emergency!"})
     assert r.status_code == 200, r.text

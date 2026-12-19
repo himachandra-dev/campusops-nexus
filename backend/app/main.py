@@ -26,6 +26,9 @@ log = logging.getLogger("campusops")
 if config.SECRET_IS_EPHEMERAL:
     log.warning("CAMPUSOPS_SECRET is not set. Using the development signing secret; set it before any shared deployment.")
 
+# Used to equalise login timing when a username does not exist (prevents user enumeration).
+_DUMMY_PASSWORD_HASH = security.hash_password("campusops-dummy-password-for-timing")
+
 init_db()
 
 app = FastAPI(
@@ -233,14 +236,17 @@ def login(payload: LoginPayload, request: Request):
     username = payload.username.strip().lower()
     client = request.client.host if request.client else "unknown"
     throttle_key = security.login_throttle_key(username, client)
+    client_key = security.login_client_key(client)
     try:
-        security.check_login_throttle(throttle_key)
+        security.check_login_throttle(throttle_key, client_key)
     except RuntimeError:
         raise HTTPException(429, "Too many failed sign-in attempts. Try again in a few minutes.")
     with connect() as c:
         u = c.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+        if not u:
+            security.verify_password(_DUMMY_PASSWORD_HASH, payload.password)
         if not u or not security.verify_password(u["password"], payload.password):
-            security.record_login_failure(throttle_key)
+            security.record_login_failure(throttle_key, client_key)
             raise HTTPException(401, "Incorrect username or password.")
         if not security.is_hashed(u["password"]):
             c.execute("UPDATE users SET password=? WHERE id=?", (security.hash_password(payload.password), u["id"]))

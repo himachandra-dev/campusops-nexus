@@ -55,7 +55,6 @@ export function IntakePanel({ ctx, initialMode = "form" }: { ctx: Ctx; initialMo
       if (statuses) parts.push(`notifications ${statuses}`);
       onNotice(parts.join(" · ") + ".");
       setText("");
-      setPreview(null);
       setEventKey(newKey());
       await refresh();
     } catch (err) {

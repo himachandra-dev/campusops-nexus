@@ -6,8 +6,10 @@ import {
 } from "lucide-react";
 import { ApiError, api, describeError, getToken, post, setToken } from "./api";
 import Landing from "./Landing";
-import IntroSequence from "./IntroSequence";
 import { AuthScreen } from "./Onboarding";
+
+// The opening sequence owns the intro Three.js scene — load it only when it will play.
+const IntroSequence = lazy(() => import("./IntroSequence"));
 
 // The 3D digital twin is the heaviest view — load it only when the tab is opened.
 const CampusTwin = lazy(() => import("./CampusTwin"));
@@ -226,7 +228,11 @@ export default function App() {
   const openCount = useMemo(() => data?.incidents.filter((i) => !["Resolved", "Closed", "Cancelled"].includes(i.status)).length || 0, [data]);
   const pendingCount = useMemo(() => data?.approvals.filter((a) => a.status === "Pending").length || 0, [data]);
 
-  const introLayer = introActive ? <IntroSequence onDone={finishIntro} /> : null;
+  const introLayer = introActive ? (
+    <Suspense fallback={<div className="intro" aria-hidden="true" />}>
+      <IntroSequence onDone={finishIntro} />
+    </Suspense>
+  ) : null;
 
   if (booting) return <>{introLayer}<BootLoader label="Restoring your session…" /></>;
 

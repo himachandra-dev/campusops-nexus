@@ -7,16 +7,11 @@ import os
 import time
 import uuid
 
-from . import config
+from . import config, throttle
 
 PBKDF2_ITERATIONS = 240_000
 _HASH_PREFIX = "pbkdf2_sha256$"
-
-# Simple in-process brute-force guard for the demo. A production deployment should
-# keep this in a shared store (for example Redis) in front of multiple workers.
-_FAILED_LOGINS: dict[str, list[float]] = {}
-MAX_FAILURES = 8
-FAILURE_WINDOW_SECONDS = 300
+CLIENT_KEY_SUFFIX = throttle.CLIENT_KEY_SUFFIX
 
 
 def hash_password(password: str, salt: str | None = None) -> str:
@@ -84,17 +79,21 @@ def login_throttle_key(username: str, client: str) -> str:
     return f"{client}|{username.strip().lower()}"
 
 
-def check_login_throttle(key: str) -> None:
-    now = time.time()
-    attempts = [t for t in _FAILED_LOGINS.get(key, []) if now - t < FAILURE_WINDOW_SECONDS]
-    _FAILED_LOGINS[key] = attempts
-    if len(attempts) >= MAX_FAILURES:
-        raise RuntimeError("too_many_attempts")
+def login_client_key(client: str) -> str:
+    """Per-client key that limits password spraying across many usernames."""
+    return f"{client}|{CLIENT_KEY_SUFFIX}"
 
 
-def record_login_failure(key: str) -> None:
-    _FAILED_LOGINS.setdefault(key, []).append(time.time())
+# Throttling lives in app/throttle.py so all workers share the same counters.
+
+
+def check_login_throttle(key: str, client_key: str | None = None) -> None:
+    throttle.check(key, client_key)
+
+
+def record_login_failure(key: str, client_key: str | None = None) -> None:
+    throttle.record_failure(key, client_key)
 
 
 def clear_login_failures(key: str) -> None:
-    _FAILED_LOGINS.pop(key, None)
+    throttle.clear(key)

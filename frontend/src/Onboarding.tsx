@@ -1,6 +1,7 @@
 import type { FormEvent } from "react";
+import { Suspense, lazy } from "react";
 import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, LockKeyhole } from "lucide-react";
-import CinematicScene from "./CinematicScene";
+const CinematicScene = lazy(() => import("./CinematicScene"));
 
 export interface LoginProps {
   loginUser: string;
@@ -32,7 +33,9 @@ export function AuthScreen(props: LoginProps) {
   const signingUp = authMode === "signup";
   return (
     <div className="login-screen">
-      <CinematicScene variant="auth" className="auth-scene" />
+      <Suspense fallback={null}>
+        <CinematicScene variant="auth" className="auth-scene" />
+      </Suspense>
       <section className="login-art">
         <div className="auth-top">
           <button className="auth-back" onClick={onBack}><ArrowLeft size={15} /> Back to home</button>

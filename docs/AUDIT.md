@@ -81,7 +81,7 @@ Backend rebuilt into modules: `config.py`, `security.py`, `database.py`, `servic
 |---|---|---|
 | Real email sending | `RESEND_API_KEY` (+ verified sender in `EMAIL_FROM`; recipient email set on the user or an `@` recipient) | **BLOCKED** — no key available; code path written, unverified against the live Resend API. Outbox works without it. |
 | Webhook delivery | `WEBHOOK_URL` reachable from the backend | **BLOCKED** — no endpoint configured; unverified against a real receiver. |
-| Production token secret | `CAMPUSOPS_SECRET` | Supported; a development fallback with a startup warning is used locally. |
+| Production token secret | `CAMPUSOPS_SECRET` | Environment variable supported. No production mode enforces it; without it the app logs a warning and uses the public development fallback. |
 
 ## 6. Test report
 
@@ -131,14 +131,14 @@ Result: **33 passed** in the pre-Phase-12 run (fresh seeded SQLite database per 
 | Check | Result |
 |---|---|
 | Exposed API keys / secrets in repository | None. `.env` files are git-ignored; `.env.example` contains placeholders only. |
-| Hard-coded credentials | Demo seed accounts only, documented as fictional; passwords are PBKDF2 hashes in the DB. Must be removed/changed before real use. |
-| Password storage | PBKDF2-SHA256, 240,000 iterations, random 16-byte salt, constant-time comparison. |
+| Hard-coded credentials | Demo seed accounts only, documented as fictional; passwords are PBKDF2 hashes in the DB. Must be reset before real use. The seed runs on every start and recreates deleted demo accounts and resets their roles. |
+| Password storage | PBKDF2-SHA256, 240,000 iterations, random 16-byte salt, constant-time comparison. Legacy plaintext rows are hashed at startup, but `verify_password` still accepts a non-prefixed plaintext row at runtime; rejecting that fallback is a follow-up. |
 | Session handling | HMAC-SHA256 signed token (payload + signature), expiry, `jti` revocation list, `token_version` invalidation on role change, logout endpoint. Dev signing secret fallback logs a warning. |
 | Authorization | Every `/api` route except `signup`, `login`, `health` requires a bearer token and a specific permission; reads are scoped by role; technicians restricted to their own incidents; approval requester ≠ approver. |
 | Input handling | Pydantic length/pattern/range constraints, SQL parameterised queries, JSON payloads validated when executed, React escapes rendered output. |
 | Sensitive data in logs | Request logs contain method, path, status, duration only — no bodies, tokens or passwords. |
 | Data exposure | Health endpoint exposes only provider mode (`resend`/`outbox-only`), not keys. Student/Technician dashboards omit staff, inventory, approvals and campus analytics. Outbox filtered for non-privileged roles. |
-| CORS | Explicit origins (localhost 5173/5174) plus dev preview regex; tighten `CORS_ORIGINS` for production. Dev uses same-origin Vite proxy. |
+| CORS | Explicit origins plus a hard-coded localhost/127.0.0.1/`*.agent37.app` regex that is always active. `CORS_ORIGINS` adds origins but does not remove that regex; no production switch exists yet. Dev uses same-origin Vite proxy. |
 | Dependencies | Kept minimal (FastAPI, uvicorn, pydantic; React, Three.js, lucide-react). `npm audit` / `pip-audit` were not run in this environment — run them in CI. |
 | Unsafe file uploads | None (no upload feature). |
 
@@ -146,7 +146,8 @@ Result: **33 passed** in the pre-Phase-12 run (fresh seeded SQLite database per 
 
 - **Essential:** chat intake with clarification, simulated email inbox, maintenance history, repair/override approvals, SLA escalation notifications, staff/room availability management, session restore and logout revocation, analytics for SLA compliance and recurring incidents.
 - **Recommended (implemented):** request-level idempotency keys (`event_key`) across incidents, email and bookings; structured conflict payloads with alternatives; admin user/role management with token invalidation; centralised error handling and toast-style alerts.
-- **Deferred (recommended in README):** automated frontend tests, PostgreSQL migration, shared rate-limit store, optional LLM extraction, email verification/password reset.
+- **Deferred (recommended in README):** PostgreSQL migration, optional LLM extraction, email verification/password reset. (Automated frontend tests and the shared login-throttle store are now implemented; see section 12.)
+
 
 ## 9. Final repository layout
 
@@ -268,4 +269,50 @@ contracts, authentication, role permissions and business logic were not changed.
 | Intake form: “Water leak from pipe in washroom at Block B Room 201, urgent” | PASS — incident created, correlated with #3, assigned to Suresh Babu, notifications queued |
 | Mobile-width layout (bottom navigation, stacked cards) | Observed at narrow browser width; pin labels collapse to the selected building |
 | Backend tests | Not rerun in this round; no backend files changed |
+
+## 12. P1 improvements restored on the authoritative `main` baseline (2026-12-19)
+
+**Baseline:** GitHub `main` at `a4535be` (Midnight Atlas cinematic redesign). The earlier local
+`master` commit `4155227` was not merged, rebased or recovered. The P1 work that was missing from
+`main` was reapplied on top of it, without changing the redesign, API contracts or permissions.
+
+### 12.1 Missing P1 functionality found on `main`
+
+- No shared login throttle: `security.py` still used an in-process dictionary, so separate workers
+  did not share limits and there was no per-client (password-spray) limit.
+- No Playwright configuration, helpers or E2E specs; no `@playwright/test` dependency or scripts.
+- `Landing.tsx` and `Onboarding.tsx` imported `CinematicScene` eagerly instead of lazy-loading it.
+- `Intake.tsx` cleared the extracted-field preview after submit (the P1 flow keeps it visible).
+- `set_room_availability` in `services/workflows.py` updated rooms with `WHERE id=?` while passing
+  the room `code`, so taking a room out of service did not persist.
+- `frontend/public/` (favicon, horizon mark and `images/`) was absent from `main` but still
+  referenced by the UI and the docs; the assets were restored from the verified P1 tree.
+
+### 12.2 Implemented
+
+| Area | Change |
+|---|---|
+| Shared throttle | New `backend/app/throttle.py`: SQLite `login_throttle` table shared by all workers, automatic pruning and row cap, memory fallback on storage outage, per-client+username (8 / 5 min) and per-client (40 / 5 min) limits. `config.py` adds the `CAMPUSOPS_THROTTLE_*` settings. `security.py` delegates to the throttle and adds the client key. `main.py` wires both keys and equalises login timing for unknown usernames. |
+| Throttle tests | New `backend/tests/test_throttle.py`: shared store, username limit, client spray limit, expiry/pruning, successful-sign-in clearing, concurrent failures, second-process visibility, storage-outage fallback, account-enumeration parity and table cap. `conftest.py` resets counters per test. |
+| Playwright E2E | New `frontend/playwright.config.ts` (isolated backend on port 8011 with `/tmp/campusops-e2e.db` and Vite on port 5180) and 12 specs under `frontend/e2e/` plus `helpers.ts`. `package.json` adds the E2E scripts and `@playwright/test`; `package-lock.json` updated; `.gitignore` ignores Playwright output. |
+| Frontend fixes | Lazy-load `IntroSequence` from `App.tsx` so Three.js is not in the entry bundle, with lazy `CinematicScene` in `Landing.tsx` and `Onboarding.tsx`; intake preview kept after submit; responsive/layout CSS fixes in `styles.css`; restored `frontend/public/` assets. |
+| Backend fix | `set_room_availability` now updates `WHERE code=?`, covered by an API test for the successful path and by the inventory E2E flow. |
+| Docs | `backend/.env.example` documents the throttle settings; `README.md` and this file updated; `docs/DEPLOYMENT.md` added and corrected so it does not claim security hardening that is not implemented. |
+
+### 12.3 Verification
+
+| Check | Result |
+|---|---|
+| Backend tests (`python3 -m pytest backend/tests -q`) | **45 passed** (35 API + 10 throttle); new API test covers the successful room availability update by code, persistence and role rejection |
+| Frontend type-check (`npm run typecheck`) | exit 0 |
+| Production build (`npm run build`) | exit 0, no warnings; entry JS 345.08 kB (gzip 101.09 kB), separate Three.js chunk 496.46 kB (gzip 124.57 kB), IntroSequence 2.85 kB, CinematicScene 17.91 kB, CampusTwin 46.74 kB |
+| Playwright E2E (`npm run test:e2e`) | 27 passed in 33.9m (isolated throwaway database); per-test timeout 300s and action timeout 120s for slow headless software WebGL, assertions unchanged |
+| Secret scan of the working tree | No credentials found; only `.env.example` placeholder files are tracked |
+
+Note: the old local commit also contained pre-existing security-hardening changes (production
+environment switch, security headers, stricter email validation, seed persistence, plaintext
+password rejection). They are outside the two original P1 tasks and are not part of this restore.
+`docs/DEPLOYMENT.md` now states that these protections, including `CAMPUSOPS_ENV`,
+`CORS_ORIGIN_REGEX`, HSTS, mandatory production secrets and one-time demo seeding, are not
+implemented in the current application.
 

@@ -145,7 +145,7 @@ incidents, coordinate staff and resources, resolve conflicts and give administra
 
 - **Backend:** Python 3.10+, FastAPI, Pydantic v2, SQLite (standard library `sqlite3`), stdlib `urllib` for outbound email/webhook.
 - **Frontend:** React 19, TypeScript (strict), Vite 8, lucide-react icons, Three.js (procedural 3D campus twin).
-- **Tests:** pytest + FastAPI TestClient (34 API tests).
+- **Tests:** pytest + FastAPI TestClient (35 API tests + 10 shared login-throttle tests) + Playwright E2E (12 specs).
 - **Optional integrations:** Resend (email), generic webhook.
 
 ## Architecture
@@ -156,7 +156,8 @@ campusops_work/
 │   ├── app/
 │   │   ├── main.py              FastAPI routes, auth dependencies, RBAC permission map
 │   │   ├── config.py            env/.env configuration
-│   │   ├── security.py          PBKDF2 hashing, HMAC bearer tokens, revocation, login throttle
+│   │   ├── security.py          PBKDF2 hashing, HMAC bearer tokens, revocation, login throttle hooks
+│   │   ├── throttle.py          shared SQLite login throttle with memory fallback
 │   │   ├── database.py          schema, additive migrations, idempotent seed data
 │   │   └── services/
 │   │       ├── intake.py        rule-based extraction, part mapping, SLA due times
@@ -171,7 +172,7 @@ campusops_work/
 │   │   ├── App.tsx              landing/auth/app views, shell, session restore, tabs, alerts
 │   │   ├── Landing.tsx          public landing page; content from project docs + /api/public/summary
 │   │   ├── CinematicScene.tsx   procedural Three.js campus maquette + inline SVG fallback
-│   │   ├── IntroSequence.tsx    original CSS/SVG opening sequence (once per session, skippable)
+│   │   ├── IntroSequence.tsx    lazy cinematic opening sequence (once per session, skippable)
 │   │   ├── motion.tsx           reveal-on-scroll, count-up, reduced-motion hook
 │   │   ├── Onboarding.tsx       sign-in / sign-up screen
 │   │   ├── CampusTwin.tsx       Three.js campus digital twin (lazy-loaded)
@@ -179,11 +180,14 @@ campusops_work/
 │   │   ├── types.ts             shared types, transition map
 │   │   ├── styles.css           design system: tokens, landing, auth, app, twin, responsive, reduced motion
 │   │   └── tabs/                Overview, Incidents, Resources, Bookings, Approvals, Analytics, Activity
-│   ├── public/images/           supplied campus renders and design-reference boards
+│   ├── e2e/                     Playwright end-to-end specs and helpers
+│   ├── playwright.config.ts     starts an isolated backend (port 8011) and Vite server (port 5180)
+│   ├── public/                  favicon, horizon mark and public/images/ renders
 │   ├── vite.config.ts           dev proxy /api -> http://127.0.0.1:8000
 │   └── .env.example
 ├── docs/
 │   ├── AUDIT.md                 audit report, bugs found/fixed, test and security notes
+│   ├── DEPLOYMENT.md            production deployment guide
 │   └── screenshots/             landing, auth, dashboard, analytics, 3D twin, intake, detail, resources, activity
 ├── CONTRIBUTING.md
 └── README.md
@@ -247,12 +251,16 @@ Backend (environment variables or `backend/.env`, see `backend/.env.example`):
 | `CAMPUSOPS_SECRET` | dev fallback with warning | HMAC key for session tokens. Set a long random value before sharing the app. |
 | `CAMPUSOPS_DB` | `backend/campusops.db` | SQLite file path. |
 | `CAMPUSOPS_TOKEN_TTL` | `28800` (8h) | Token lifetime in seconds. |
+| `CAMPUSOPS_THROTTLE_BACKEND` | `database` | Shared login-throttle store: `database` (all workers share counters) or `memory` (single process only). |
+| `CAMPUSOPS_THROTTLE_WINDOW` | `300` | Login-throttle window in seconds. |
+| `CAMPUSOPS_THROTTLE_MAX_FAILURES` | `8` | Max failed sign-ins per client IP and username within the window. |
+| `CAMPUSOPS_THROTTLE_MAX_CLIENT_FAILURES` | `40` | Max failed sign-ins per client IP within the window. |
 | `REPAIR_APPROVAL_THRESHOLD` | `3000` | Repairs at or above this cost need a second approver. |
 | `RESEND_API_KEY` | empty | When set, email notifications are sent through Resend. |
 | `EMAIL_FROM` | `Horizon Campus <onboarding@resend.dev>` | Sender for Resend. |
 | `RESEND_API_URL` | `https://api.resend.com/emails` | Override for tests/proxies. |
 | `WEBHOOK_URL` | empty | When set, webhook notifications are POSTed as JSON. |
-| `CORS_ORIGINS` | localhost 5173/5174 | Comma-separated allowed browser origins. |
+| `CORS_ORIGINS` | localhost 5173/5174 | Extra allowed browser origins. The hard-coded localhost, 127.0.0.1 and `*.agent37.app` regex is always enabled; no production switch disables it. |
 
 Frontend (`frontend/.env`, see `frontend/.env.example`):
 
@@ -292,18 +300,23 @@ Frontend (`frontend/.env`, see `frontend/.env.example`):
 ## Testing
 
 ```bash
-# Backend (from campusops_work)
+# Backend (from campusops-nexus)
 python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r backend/requirements-dev.txt
 python -m pytest backend/tests -q
 
 # Frontend type-check + production build
 cd frontend && npm install && npm run build
+
+# Playwright E2E (from frontend; starts its own isolated backend and Vite server)
+npm run test:e2e
 ```
 
-Latest local results: **34 passed** (pytest), frontend `tsc -b && vite build` exits 0 with only a
-chunk-size advisory for the Three.js bundle. Details and the manual browser checks are in
-[docs/AUDIT.md](docs/AUDIT.md).
+Latest local results: **45 passed** (pytest: 35 API + 10 throttle), frontend `npm run typecheck`
+and `npm run build` exit 0 with no warnings (entry JS about 345 kB, separate Three.js chunk
+about 496 kB), and **27 Playwright tests passed**.
+Details are in [docs/AUDIT.md](docs/AUDIT.md); deployment notes and remaining gaps are in
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## API overview
 
@@ -332,26 +345,37 @@ inbound email and bookings makes retries safe.
   queued in the database. Real delivery was not tested here (no provider key available); the
   delivery code paths are marked BLOCKED in `docs/AUDIT.md`.
 - **Seed demo passwords are public by design.** They are hashed in the database, but the demo
-  account passwords are listed in this README. Change or remove them before any real deployment.
-  There is no password reset, email verification, refresh-token rotation or server-side session
-  listing; logout revokes the individual token, and role changes revoke all tokens of that user.
-- **Login throttling is in-process** (8 failures per 5 minutes per username+client). Use a shared
-  store if you run multiple workers.
+  account passwords are listed in this README. Change them before any real deployment. The seed
+  loop runs on every start: it recreates deleted demo accounts with the published passwords and
+  resets their role and name, so deleting a seeded account does not persist. A one-time seed fix
+  is a follow-up change. There is no password reset, email verification, refresh-token rotation
+  or server-side session listing; logout revokes the individual token, and role changes revoke
+  all tokens of that user.
+- **Login throttling is shared** through the `login_throttle` SQLite table (8 failures per 5
+  minutes per username+client, plus 40 per client across usernames), so all workers on the same
+  database honour the same limits. Use `CAMPUSOPS_THROTTLE_BACKEND=memory` only for
+  single-process tests or demos; for multi-instance deployments, point all instances at the
+  same database or use Redis.
 - **SQLite** is fine for a single-instance demo; use PostgreSQL for concurrent production load.
 - **3D campus** is a procedural Three.js model, not a survey-accurate digital twin.
-- **Frontend has no automated unit/e2e test suite**; it is covered by type-check, build and manual
-  browser verification. The main JS bundle is ~834 kB because of Three.js.
+- **Frontend E2E suite**: `npm run test:e2e` runs 12 Playwright specs (landing/sign-in, role
+  navigation, dashboard, incidents, AI intake, staff, bookings/conflicts, inventory, approvals,
+  notifications/analytics, administration permissions, 3D campus and responsive smoke tests at
+  1920×1080, 1366×768, 768×1024 and 390×844) against a throwaway SQLite database. The entry
+  JS bundle is about 345 kB; Three.js loads in a separate chunk from the intro, landing scene
+  and 3D Campus tab.
 - **Google Fonts** are loaded from a CDN in `styles.css`; offline use falls back to system fonts.
 
 ## Recommended next steps
 
 **A. Essential before a real deployment**
-- Replace seeded demo accounts, add password reset and email verification, move login throttling to a shared store.
-- Set `CAMPUSOPS_SECRET` and serve both apps behind HTTPS with a strict `CORS_ORIGINS` list.
+- Implement the security follow-up: production mode with a required secret and disabled development CORS defaults, API security headers, stricter email validation, one-time demo seeding and rejection of plaintext password rows.
+- Reset seeded demo passwords, add password reset and email verification.
+- Set `CAMPUSOPS_SECRET` and serve both apps behind HTTPS with a strict `CORS_ORIGINS` list. Until production mode exists, keep the proxy locked down.
 - Configure `RESEND_API_KEY` (and a verified sending domain) and a real `WEBHOOK_URL`, then test delivery end to end.
 
 **B. Recommended**
-- Add frontend component/e2e tests (Playwright) for the intake, booking and approval flows.
+- Keep the Playwright suite green in CI; it runs against a throwaway database with seeded demo accounts.
 - Move to PostgreSQL + Alembic migrations and add structured audit logging of actor IPs.
 - Optional LLM extraction behind a feature flag with the deterministic parser as fallback/validator.
 - Add pagination and server-side filtering to lists as data grows.
